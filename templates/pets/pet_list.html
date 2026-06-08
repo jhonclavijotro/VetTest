@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Mascotas{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Mascotas</h2>
+    <a href="{% url 'pet_create' %}" class="btn btn-primary">Nueva Mascota</a>
+</div>
+
+<form method="get" class="mb-3">
+    <div class="input-group">
+        <input type="text" name="q" class="form-control" placeholder="Buscar por nombre, especie o raza..." value="{{ query }}">
+        <button type="submit" class="btn btn-outline-secondary">Buscar</button>
+    </div>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Especie</th>
+                <th>Raza</th>
+                <th>Edad</th>
+                <th>Dueño</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for pet in pets %}
+            <tr>
+                <td>{{ pet.name }}</td>
+                <td>{{ pet.get_species_display }}</td>
+                <td>{{ pet.breed|default:'—' }}</td>
+                <td>{{ pet.age|default:'—' }}</td>
+                <td>{{ pet.owner.name }}</td>
+                <td>
+                    <a href="{% url 'pet_detail' pet.id %}" class="btn btn-sm btn-info">Ver</a>
+                    <a href="{% url 'pet_update' pet.id %}" class="btn btn-sm btn-warning">Editar</a>
+                    <a href="{% url 'pet_delete' pet.id %}" class="btn btn-sm btn-danger">Eliminar</a>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center">No hay mascotas registradas.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

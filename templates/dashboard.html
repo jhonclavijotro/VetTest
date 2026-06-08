@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card text-bg-primary">
+            <div class="card-body">
+                <h5 class="card-title">Total Mascotas</h5>
+                <p class="display-4">{{ total_pets }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card text-bg-success">
+            <div class="card-body">
+                <h5 class="card-title">Total Dueños</h5>
+                <p class="display-4">{{ total_owners }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h5 class="mb-0">Registros Clínicos Recientes</h5></div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Mascota</th>
+                        <th>Dueño</th>
+                        <th>Fecha</th>
+                        <th>Diagnóstico</th>
+                        <th>PDF</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in recent_records %}
+                    <tr>
+                        <td>{{ record.pet.name }}</td>
+                        <td>{{ record.pet.owner.name }}</td>
+                        <td>{{ record.date }}</td>
+                        <td>{{ record.diagnosis|truncatechars:50 }}</td>
+                        <td>
+                            {% if record.pdf_attachment %}
+                                <a href="{{ record.pdf_attachment.url }}" target="_blank">Ver PDF</a>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td><a href="{% url 'pet_detail' record.pet.id %}" class="btn btn-sm btn-outline-primary">Ver</a></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6" class="text-center">No hay registros aún.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

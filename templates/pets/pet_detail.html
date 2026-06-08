@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}{{ pet.name }}{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-3">
+            {% if pet.photo %}
+                <img src="{{ pet.photo.url }}" class="card-img-top" alt="{{ pet.name }}">
+            {% endif %}
+            <div class="card-body">
+                <h4>{{ pet.name }}</h4>
+                <p><strong>Especie:</strong> {{ pet.get_species_display }}</p>
+                <p><strong>Raza:</strong> {{ pet.breed|default:'—' }}</p>
+                <p><strong>Edad:</strong> {{ pet.age|default:'—' }}</p>
+                <p><strong>Peso:</strong> {{ pet.weight|default:'—' }}</p>
+                <p><strong>Dueño:</strong> {{ pet.owner.name }}</p>
+                <a href="{% url 'pet_update' pet.id %}" class="btn btn-warning">Editar</a>
+                <a href="{% url 'pet_delete' pet.id %}" class="btn btn-danger">Eliminar</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card mb-3">
+            <div class="card-header"><h5>Historial Clínico</h5></div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Diagnóstico</th>
+                                <th>Tratamiento</th>
+                                <th>PDF</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in records %}
+                            <tr>
+                                <td>{{ record.date }}</td>
+                                <td>{{ record.diagnosis }}</td>
+                                <td>{{ record.treatment|default:'—' }}</td>
+                                <td>
+                                    {% if record.pdf_attachment %}
+                                        <a href="{{ record.pdf_attachment.url }}" target="_blank">Ver PDF</a>
+                                    {% else %}—{% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="4" class="text-center">Sin registros clínicos.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><h5>Agregar Registro Clínico</h5></div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" action="{% url 'add_record' pet.id %}">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    <button type="submit" class="btn btn-primary">Guardar Registro</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

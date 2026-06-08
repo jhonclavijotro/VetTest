@@ -1,50 +1,121 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# VetTest Constitution
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Arquitectura Modular
+El backend se organiza en módulos con responsabilidad única (Django apps / FastAPI routers). Cada módulo debe ser autocontenido, intercambiable y testeable de forma independiente. Separación clara entre capas:
+- **API layer:** Routers/Views — validación de entrada/salida
+- **Business logic layer:** Services — reglas de negocio
+- **Data layer:** Models/Repositorios — persistencia
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+Las dependencias entre módulos deben ser explícitas y mínimas. Prohibido el acoplamiento circular.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### II. APIs Consistentes y Documentadas
+Toda API debe seguir principios RESTful con nomenclatura coherente:
+- Uso obligatorio de **Pydantic** para schemas de request/response
+- **OpenAPI/Swagger** generado automáticamente como documentación viva
+- Versionado de APIs (`/api/v1/...`, `/api/v2/...`)
+- Códigos HTTP semánticos (200, 201, 204, 400, 401, 403, 404, 422, 500)
+- Mensajes de error consistentes y descriptivos
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### III. Clean Code & Estándares (NO NEGOCIABLE)
+- **PEP 8** como guía de estilo base
+- **Type hints** obligatorios en todas las funciones públicas
+- **Ruff** como linter + formatter (configuración compartida en `pyproject.toml`)
+- **mypy** en modo estricto para type checking
+- Nombres descriptivos en inglés para variables, funciones, clases y módulos
+- Sin código muerto, sin imports no utilizados, sin `print()` en producción
+- Funciones pequeñas con una sola responsabilidad (SRP)
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### IV. Testing como Quality Gate
+Todo el código nuevo debe tener tests antes de ser fusionado a `main` o `develop`. Los tests se escriben después de la implementación pero son requisito OBLIGATORIO para aprobar un PR.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+**Cobertura mínima: 80%** (medida por rama completa, no solo líneas nuevas).
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+**Jerarquía de pruebas:**
+| Tipo | Herramienta | Qué cubrir |
+|------|-------------|------------|
+| Unitarias | pytest | Lógica de negocio, helpers, utils, validaciones |
+| Integración | pytest-django / pytest-asyncio | API endpoints, DB queries, integración entre módulos |
+| E2E | Playwright | Flujos críticos de usuario (registro, login, CRUD principal) |
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+Prohibido mergear si algún test falla o la cobertura está por debajo del mínimo.
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### V. Seguridad por Defecto (OWASP Top 10)
+- **Validación estricta de inputs:** Pydantic (FastAPI) / Django Forms (Django)
+- **Protección XSS:** Template escaping (Django) + sanitización de salida
+- **CSRF:** Django CSRF middleware activo en todas las rutas mutables
+- **SQL Injection:** ORM de Django / SQLAlchemy (prohibido SQL crudo no revisado)
+- **Autenticación y autorización:** Verificar en cada endpoint protegido. Usar JWT (FastAPI) / Session auth (Django)
+- **No exponer secrets:** Variables de entorno, `.env` en `.gitignore`, secretos rotados periódicamente
+- **Rate limiting:** En endpoints públicos y de autenticación
+- **Headers de seguridad:** CORS, CSP, HSTS, X-Content-Type-Options, X-Frame-Options
 
-## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+## Stack Tecnológico
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+| Capa | Tecnología |
+|------|-----------|
+| Lenguaje | Python 3.12+ |
+| Backend principal | Django (admin, ORM, templates, formularios) |
+| APIs de alto rendimiento | FastAPI |
+| Base de datos | PostgreSQL |
+| Testing | pytest, pytest-django, pytest-asyncio, Playwright, coverage.py |
+| Linter / Formatter | ruff |
+| Type checker | mypy (strict mode) |
+| Documentación API | OpenAPI / Swagger (auto-generado) |
+| Control de versiones | Git + GitHub |
+| CI/CD | GitHub Actions |
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+## Desarrollo y Flujo de Trabajo
+
+### Estrategia de Ramas
+```
+main        ── producción (protegida, sin commits directos)
+  └── develop   ── integración (protegida, sin commits directos)
+       ├── feature/<nombre>  ── nueva funcionalidad
+       └── fix/<nombre>      ── corrección de bugs
+```
+
+### Commits
+Formato **Conventional Commits**:
+```
+tipo(alcance): mensaje en presente imperativo
+
+tipos: feat, fix, refactor, test, docs, chore, style, perf, security
+ejemplo: feat(auth): add JWT refresh token rotation
+```
+
+### Quality Gates (Pre-merge Checklist)
+1. Ruff pasa sin errores (`ruff check . && ruff format --check .`)
+2. mypy pasa sin errores (`mypy .`)
+3. Todos los tests pasan (`pytest --cov --cov-fail-under=80`)
+4. Cobertura ≥ 80%
+5. Code Review aprobado por al menos 1 persona
+6. Sin secrets/hardcoded credentials
+7. Sin dependencias vulnerables (Dependabot / pip-audit)
+
+### Code Review
+El revisor debe verificar:
+- Los tests cubren adecuadamente el nuevo código
+- Validación de inputs y seguridad en endpoints
+- Type hints correctos y completos
+- Ausencia de código duplicado
+- La documentación se actualizó si aplica
+- No hay regresiones de rendimiento evidentes
+
+## Documentación
+
+- **README.md** por cada módulo/app Django explicando propósito, setup y endpoints clave
+- **Docstrings** en todas las funciones/métodos públicos (formato Google o NumPy)
+- **OpenAPI/Swagger** generado automáticamente desde los Pydantic schemas
+- **CHANGELOG.md** con cambios agrupados por versión (formato Keep a Changelog)
+
+## Gobernanza
+
+- Esta constitución **prevalece** sobre prácticas ad-hoc o preferencias personales
+- **Enmiendas** requieren: documento de propuesta → discusión en equipo → aprobación por mayoría → plan de migración
+- **Violaciones** detectadas en Code Review deben corregirse antes del merge
+- La constitución se **revisa y actualiza** cada 6 meses o cuando un cambio sustancial lo requiera
+- **Versionado semántico** (MAJOR.MINOR.PATCH): MAJOR si se elimina un principio, MINOR si se agrega, PATCH si se corrige redacción
+
+**Version**: 1.0.0 | **Ratified**: 2026-06-07 | **Last Amended**: 2026-06-07
