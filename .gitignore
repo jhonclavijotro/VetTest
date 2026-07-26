@@ -30,3 +30,8 @@ cron.log
 .idea/
 .DS_Store
 Thumbs.db
+
+# Especificaciones internas
+PLAN.md
+MOD.md
+
