@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    environment:
+      - POSTGRES_USER=lab_user
+      - POSTGRES_PASSWORD=lab_password
+      - POSTGRES_DB=lab_db
+    ports:
+      - "5432:5432"
+
+  web:
+    build:
+      context: .
+      dockerfile: src/Dockerfile
+    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000
+    volumes:
+      - ./src/:/app/
+      - web_static:/app/static/
+      - web_media:/app/media/
+    environment:
+      - SECRET_KEY=django-insecure-vet-lab-system-secret-key-123456789
+      - DEBUG=1
+      - DATABASE=postgres
+      - SQL_DATABASE=lab_db
+      - SQL_USER=lab_user
+      - SQL_PASSWORD=lab_password
+      - SQL_HOST=db
+      - SQL_PORT=5432
+      - USE_GOOGLE_DRIVE=${USE_GOOGLE_DRIVE:-0}
+      - GOOGLE_DRIVE_STORAGE_JSON_KEY_FILE_CONTENTS=${GOOGLE_DRIVE_STORAGE_JSON_KEY_FILE_CONTENTS:-}
+      - GOOGLE_DRIVE_STORAGE_MEDIA_ROOT=${GOOGLE_DRIVE_STORAGE_MEDIA_ROOT:-media}
+    depends_on:
+      - db
+
+  nginx:
+    image: nginx:1.25-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - web_static:/app/static/
+      - web_media:/app/media/
+    depends_on:
+      - web
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    restart: unless-stopped
+    entrypoint: [ "/bin/sh", "-c" ]
+    command:
+      - |
+        if [ -n "$$NGROK_DOMAIN" ]; then
+          exec ngrok http nginx:80 --url="https://$$NGROK_DOMAIN"
+        else
+          exec ngrok http nginx:80
+        fi
+    env_file:
+      - src/.env
+    ports:
+      - "4040:4040"
+    depends_on:
+      - nginx
+
+
+volumes:
+  postgres_data:
+  web_static:
+  web_media:

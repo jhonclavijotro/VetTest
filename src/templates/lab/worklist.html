@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}Lista de Trabajo - VET-LAB Ana{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div>
+        <h1 class="text-2xl font-bold tracking-tight text-gray-800">Lista de Trabajo del Laboratorio</h1>
+        <p class="text-xs text-gray-500 mt-1">Gestión interna de muestras, control de fases de análisis y publicación de reportes médicos.</p>
+    </div>
+
+    <!-- Tabbed Panels Container -->
+    <div class="bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden" x-data="{ tab: 'active' }">
+        <!-- Tab Navigation -->
+        <div class="flex border-b border-gray-100 bg-gray-50/40">
+            <button onclick="switchTab('active')" id="tab-btn-active" class="px-6 py-4 text-xs font-bold border-b-2 border-clinical-600 text-clinical-700 focus:outline-none transition-colors">
+                🔬 Pruebas en Proceso ({{ tests|length }})
+            </button>
+            <button onclick="switchTab('completed')" id="tab-btn-completed" class="px-6 py-4 text-xs font-bold border-b-2 border-transparent text-gray-400 hover:text-gray-600 focus:outline-none transition-colors">
+                ✅ Completadas Recientemente ({{ completed_tests|length }})
+            </button>
+        </div>
+
+        <!-- Tab 1: Active Worklist -->
+        <div id="tab-content-active" class="block">
+            {% if tests %}
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-100">
+                        <thead class="bg-gray-50/50">
+                            <tr>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Orden y Mascota</th>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Veterinaria</th>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Examen / Código</th>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Fecha Solicitud</th>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Estado</th>
+                                <th scope="col" class="px-6 py-4 text-right text-xs font-bold text-gray-400 uppercase tracking-wider">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-100 text-xs font-medium">
+                            {% for test in tests %}
+                            <tr class="hover:bg-gray-50/10 transition-colors">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <a href="{% url 'lab:order_detail' test.service_order.order_number %}" class="block font-bold text-gray-800 hover:text-clinical-600 transition-colors">{{ test.service_order.order_number }}</a>
+                                    <span class="block text-[10px] text-gray-400 mt-0.5">Paciente: {{ test.service_order.patient.name }} ({{ test.service_order.patient.get_species_display }})</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-gray-600">
+                                    {{ test.service_order.clinic.name }}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="block font-semibold text-gray-700">{{ test.test_catalog.name }}</span>
+                                    <span class="block text-[10px] text-gray-400">Cód: {{ test.test_catalog.code }}</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-gray-400">
+                                    {{ test.service_order.created_at|date:"d/m/Y H:i" }}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap" id="status-badge-{{ test.id }}">
+                                    <!-- Render status dynamically -->
+                                    {% include "lab/partials/test_status_badge.html" %}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right space-x-2">
+                                    <!-- Toggle pending / processing with HTMX -->
+                                    <button hx-post="{% url 'lab:update_test_status' test.id %}"
+                                            hx-target="#status-badge-{{ test.id }}"
+                                            hx-swap="innerHTML"
+                                            class="inline-flex items-center px-3 py-1.5 bg-clinical-50 text-clinical-700 hover:bg-clinical-100 rounded-lg font-bold border border-clinical-100 transition-all active:scale-95">
+                                        Cambiar Fase
+                                    </button>
+                                    
+                                    <!-- Trigger results upload form panel -->
+                                    <button onclick="toggleUploadPanel('{{ test.id }}')" class="inline-flex items-center px-3 py-1.5 bg-gray-50 text-gray-600 hover:text-clinical-600 hover:bg-gray-100 rounded-lg font-bold border border-gray-200 transition-all active:scale-95">
+                                        Subir PDF
+                                    </button>
+                                </td>
+                            </tr>
+                            <!-- Hidden upload panel row -->
+                            <tr id="upload-panel-{{ test.id }}" class="hidden bg-gray-50/40">
+                                <td colspan="6" class="px-6 py-4 border-t border-gray-100">
+                                    <form method="POST" action="{% url 'lab:upload_result' test.id %}" enctype="multipart/form-data" class="flex flex-col sm:flex-row items-end gap-4">
+                                        {% csrf_token %}
+                                        <div class="flex-grow max-w-lg">
+                                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Notas del Resultado Clínico</label>
+                                            <textarea name="result_notes" rows="2" placeholder="Notas sobre los rangos o hallazgos analíticos..."
+                                                      class="block w-full px-3 py-2 border border-gray-200 rounded-xl text-xs focus:ring-1 focus:ring-clinical-500 focus:border-clinical-500 transition-all bg-white"></textarea>
+                                        </div>
+                                        <div class="flex-grow max-w-xs">
+                                            <label class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Reporte PDF Firmado</label>
+                                            <input type="file" name="result_file" accept=".pdf" required
+                                                   class="block w-full text-xs text-gray-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-clinical-50 file:text-clinical-700 hover:file:bg-clinical-100 transition-all cursor-pointer">
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <button type="submit" class="px-4 py-2 bg-clinical-600 hover:bg-clinical-700 text-white font-bold text-xs rounded-xl shadow-md transition-all active:scale-95">
+                                                Completar Examen
+                                            </button>
+                                            <button type="button" onclick="toggleUploadPanel('{{ test.id }}')" class="px-4 py-2 bg-white border border-gray-200 text-gray-500 hover:bg-gray-50 font-bold text-xs rounded-xl transition-all">
+                                                Cancelar
+                                            </button>
+                                        </div>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="p-12 text-center text-gray-400 text-xs font-semibold">
+                    No hay muestras o exámenes pendientes en proceso actualmente.
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Tab 2: Completed Worklist -->
+        <div id="tab-content-completed" class="hidden">
+            {% if completed_tests %}
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-100">
+                        <thead class="bg-gray-50/50">
+                            <tr>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Orden y Mascota</th>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Veterinaria</th>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Examen / Código</th>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Fecha Finalización</th>
+                                <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Observaciones</th>
+                                <th scope="col" class="px-6 py-4 text-right text-xs font-bold text-gray-400 uppercase tracking-wider">Reporte</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-100 text-xs font-medium text-gray-600">
+                            {% for test in completed_tests %}
+                            <tr class="hover:bg-gray-50/10 transition-colors">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="block font-bold text-gray-800">{{ test.service_order.order_number }}</span>
+                                    <span class="block text-[10px] text-gray-400 mt-0.5">Paciente: {{ test.service_order.patient.name }}</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    {{ test.service_order.clinic.name }}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="block font-semibold text-gray-700">{{ test.test_catalog.name }}</span>
+                                    <span class="block text-[10px] text-gray-400">Cód: {{ test.test_catalog.code }}</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-gray-400">
+                                    {{ test.completed_at|date:"d/m/Y H:i" }}
+                                </td>
+                                <td class="px-6 py-4">
+                                    <p class="truncate max-w-[200px] text-gray-500" title="{{ test.result_notes }}">{{ test.result_notes|default:"Sin notas." }}</p>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right">
+                                    {% if test.result_file %}
+                                        <a href="{% url 'lab:download_results' test.id %}" class="inline-flex items-center text-clinical-600 hover:text-clinical-800 font-extrabold hover:underline">
+                                            📄 Descargar PDF
+                                        </a>
+                                    {% else %}
+                                        <span class="text-gray-400 italic">No disponible</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="p-12 text-center text-gray-400 text-xs font-semibold">
+                    No se han completado exámenes recientemente.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function toggleUploadPanel(id) {
+        const panel = document.getElementById(`upload-panel-${id}`);
+        panel.classList.toggle('hidden');
+    }
+
+    function switchTab(tabName) {
+        const activeTab = document.getElementById('tab-content-active');
+        const completedTab = document.getElementById('tab-content-completed');
+        const activeBtn = document.getElementById('tab-btn-active');
+        const completedBtn = document.getElementById('tab-btn-completed');
+
+        if (tabName === 'active') {
+            activeTab.classList.remove('hidden');
+            completedTab.classList.add('hidden');
+            
+            activeBtn.classList.add('border-clinical-600', 'text-clinical-700');
+            activeBtn.classList.remove('border-transparent', 'text-gray-400');
+            
+            completedBtn.classList.remove('border-clinical-600', 'text-clinical-700');
+            completedBtn.classList.add('border-transparent', 'text-gray-400');
+        } else {
+            activeTab.classList.add('hidden');
+            completedTab.classList.remove('hidden');
+            
+            completedBtn.classList.add('border-clinical-600', 'text-clinical-700');
+            completedBtn.classList.remove('border-transparent', 'text-gray-400');
+            
+            activeBtn.classList.remove('border-clinical-600', 'text-clinical-700');
+            activeBtn.classList.add('border-transparent', 'text-gray-400');
+        }
+    }
+</script>
+{% endblock %}

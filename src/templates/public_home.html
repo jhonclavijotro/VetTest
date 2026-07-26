@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Inicio - VET-LAB Ana{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-12">
+    <!-- Hero / Welcome Section -->
+    <div class="text-center space-y-4 py-8">
+        <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-gray-800">
+            Diagnóstico Clínico Veterinario de <span class="text-clinical-600">Alta Precisión</span>
+        </h1>
+        <p class="text-gray-500 max-w-2xl mx-auto text-base md:text-lg font-medium">
+            Proporcionamos análisis clínicos confiables para clínicas y veterinarias referidoras. Resultados precisos, trazabilidad con códigos QR y entrega a tiempo.
+        </p>
+        <div class="flex justify-center gap-4 pt-4">
+            <a href="{% url 'login' %}" class="px-6 py-3 bg-clinical-600 hover:bg-clinical-700 text-white font-semibold text-sm rounded-xl shadow-lg shadow-clinical-200 transition-all active:scale-95">
+                Ingresar al Portal Clínico
+            </a>
+            <a href="#catalogo" class="px-6 py-3 bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 font-semibold text-sm rounded-xl transition-all shadow-sm">
+                Ver Catálogo de Pruebas
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Results Lookup & Catalog Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Results Lookup Panel -->
+        <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-xl shadow-gray-100/40 space-y-6 lg:col-span-1 h-fit">
+            <h3 class="text-lg font-bold text-gray-800 flex items-center border-b border-gray-50 pb-3">
+                <span class="mr-2">🔍</span>
+                Consulta de Resultados
+            </h3>
+            
+            <p class="text-xs text-gray-400 font-medium leading-relaxed">
+                Ingresa el número de orden para consultar su estado en tiempo real. Para descargar los resultados, ingresa además el teléfono del propietario registrado.
+            </p>
+
+            <form method="GET" action="." class="space-y-4">
+                <div>
+                    <label for="order_number" class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Número de Orden</label>
+                    <input type="text" name="order_number" id="order_number" value="{{ request.GET.order_number|default:'' }}" placeholder="Ej. ORD-20260723-XXXX"
+                        class="block w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-clinical-500 focus:border-clinical-500 transition-all bg-gray-50/50">
+                </div>
+
+                <div>
+                    <label for="owner_phone" class="block text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1.5">Teléfono del Propietario (Opcional)</label>
+                    <input type="text" name="owner_phone" id="owner_phone" value="{{ request.GET.owner_phone|default:'' }}" placeholder="Ej. 1234567"
+                        class="block w-full px-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-clinical-500 focus:border-clinical-500 transition-all bg-gray-50/50">
+                </div>
+
+                <button type="submit" class="w-full py-3 bg-clinical-600 hover:bg-clinical-700 text-white font-semibold text-sm rounded-xl shadow-md transition-all active:scale-95 flex items-center justify-center space-x-2">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    <span>Buscar Orden</span>
+                </button>
+            </form>
+
+            <!-- Search Results Display Area -->
+            {% if search_result %}
+                <div class="mt-6 pt-5 border-t border-gray-100 space-y-4">
+                    {% if search_result.found %}
+                        <div class="p-4 bg-clinical-50/50 rounded-2xl border border-clinical-100/50 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-gray-700">Orden: {{ search_result.order.order_number }}</span>
+                                {% if search_result.order.status == 'COMPLETED' %}
+                                    <span class="px-2 py-0.5 bg-green-100 text-green-800 text-[10px] font-bold rounded-full border border-green-200">Listo</span>
+                                {% elif search_result.order.status == 'PROCESSING' %}
+                                    <span class="px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-bold rounded-full border border-amber-200">En Proceso</span>
+                                {% else %}
+                                    <span class="px-2 py-0.5 bg-gray-100 text-gray-700 text-[10px] font-bold rounded-full border border-gray-200">Recibido</span>
+                                {% endif %}
+                            </div>
+
+                            <p class="text-xs text-gray-500 font-semibold">
+                                Paciente: <span class="text-gray-800">{{ search_result.order.patient.name }}</span>
+                            </p>
+
+                            {% if search_result.simple_status %}
+                                <div class="bg-white p-3 rounded-xl border border-gray-100 space-y-2 text-xs">
+                                    <p class="text-gray-500">Estado general: <strong class="text-clinical-700">{{ search_result.order.get_status_display }}</strong></p>
+                                    <p class="text-[10px] text-gray-400 font-medium">Ingresa el teléfono del propietario para descargar los reportes PDF de resultados.</p>
+                                </div>
+                            {% else %}
+                                <!-- Full Verification: allow PDF downloads -->
+                                <div class="bg-white p-3 rounded-xl border border-gray-100 space-y-3 text-xs">
+                                    <p class="font-bold text-gray-700 border-b border-gray-50 pb-1.5">Exámenes Solicitados:</p>
+                                    <div class="space-y-2">
+                                        {% for test in search_result.tests %}
+                                            <div class="flex items-center justify-between text-[11px]">
+                                                <span class="font-semibold text-gray-600">{{ test.test_catalog.name }}</span>
+                                                {% if test.status == 'COMPLETED' and test.result_file %}
+                                                    <a href="{% url 'lab:download_results' test.id %}?order_number={{ search_result.order.order_number }}&owner_phone={{ request.GET.owner_phone }}" class="text-clinical-600 hover:text-clinical-800 font-extrabold flex items-center hover:underline">
+                                                        📄 Descargar PDF
+                                                    </a>
+                                                {% else %}
+                                                    <span class="text-gray-400 italic">Pendiente</span>
+                                                {% endif %}
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <div class="p-4 bg-red-50/50 rounded-2xl border border-red-100/50 text-xs text-red-700 font-medium">
+                            {{ search_result.error_message }}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Catalog Panel -->
+        <div id="catalogo" class="bg-white rounded-3xl border border-gray-100 shadow-xl shadow-gray-100/40 overflow-hidden lg:col-span-2">
+            <div class="p-6 border-b border-gray-100 flex items-center justify-between bg-gray-50/30">
+                <div>
+                    <h3 class="text-lg font-bold text-gray-800">Catálogo de Pruebas Clínicas</h3>
+                    <p class="text-xs text-gray-400 mt-0.5">Pruebas analíticas de rutina y especiales disponibles en nuestro laboratorio.</p>
+                </div>
+                <span class="px-2.5 py-1 bg-clinical-50 text-clinical-700 text-xs font-bold rounded-lg border border-clinical-100">
+                    {{ tests_catalog|length }} Pruebas
+                </span>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-100">
+                    <thead class="bg-gray-50/50">
+                        <tr>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Código y Examen</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Descripción</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-bold text-gray-400 uppercase tracking-wider">Tiempo de Entrega</th>
+                            <th scope="col" class="px-6 py-4 text-right text-xs font-bold text-gray-400 uppercase tracking-wider">Precio Catálogo</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-100 text-xs font-medium">
+                        {% for test in tests_catalog %}
+                        <tr class="hover:bg-gray-50/40 transition-colors">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="block font-bold text-gray-800">{{ test.name }}</span>
+                                <span class="block text-[10px] text-gray-400 mt-0.5">Código: {{ test.code }}</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <p class="text-gray-500 line-clamp-2 leading-relaxed max-w-[280px]">{{ test.description|default:"Sin descripción disponible." }}</p>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-gray-500">
+                                {{ test.estimated_hours }} horas
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right font-extrabold text-clinical-700 text-sm">
+                                ${{ test.price|floatformat:2 }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

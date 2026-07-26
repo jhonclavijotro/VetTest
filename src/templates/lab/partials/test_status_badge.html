@@ -1,0 +1,17 @@
+{% if test.status == 'COMPLETED' %}
+    <span class="px-2.5 py-1 bg-green-50 text-green-700 text-xs font-bold rounded-full border border-green-200">
+        Completado
+    </span>
+{% elif test.status == 'PROCESSING' %}
+    <span class="px-2.5 py-1 bg-amber-50 text-amber-700 text-xs font-bold rounded-full border border-amber-200 flex items-center space-x-1">
+        <span class="relative flex h-1.5 w-1.5">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-500"></span>
+        </span>
+        <span>En Proceso</span>
+    </span>
+{% else %}
+    <span class="px-2.5 py-1 bg-gray-50 text-gray-700 text-xs font-bold rounded-full border border-gray-200">
+        Pendiente
+    </span>
+{% endif %}

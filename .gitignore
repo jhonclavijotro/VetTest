@@ -1,0 +1,32 @@
+# Ignorar virtualenvs y Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+env/
+venv/
+ENV/
+Lib/
+Scripts/
+share/
+
+# Base de datos local SQLite
+*.sqlite3
+*.db
+
+# Archivos de entorno y credenciales
+.env
+src/.env
+*.json
+!package.json
+
+# Logs y backups locales
+*.log
+backups/
+cron.log
+
+# IDE y sistema operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

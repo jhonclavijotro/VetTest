@@ -1,0 +1,43 @@
+{% for patient in patients %}
+<tr class="hover:bg-gray-50/30 transition-colors">
+    <td class="px-6 py-4 whitespace-nowrap">
+        <div class="flex items-center space-x-3">
+            <span class="h-9 w-9 bg-clinical-50 text-clinical-600 rounded-lg flex items-center justify-center text-lg shadow-sm border border-clinical-100">
+                🐾
+            </span>
+            <a href="{% url 'patients:detail' patient.id %}" class="font-bold text-gray-800 hover:text-clinical-600 transition-colors">{{ patient.name }}</a>
+        </div>
+    </td>
+    <td class="px-6 py-4 whitespace-nowrap">
+        <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-clinical-50 border border-clinical-200 text-clinical-700">
+            {{ patient.get_species_display }}
+        </span>
+        <span class="text-gray-500 text-xs ml-1.5 font-medium">{{ patient.breed|default:"Mestizo" }}</span>
+    </td>
+    <td class="px-6 py-4 whitespace-nowrap text-xs text-gray-600 font-medium">
+        <span>{{ patient.get_sex_display }}</span>
+        <span class="text-gray-300 mx-1.5">&bull;</span>
+        <span>{{ patient.age }}</span>
+    </td>
+    <td class="px-6 py-4 whitespace-nowrap">
+        <div class="text-xs">
+            <p class="font-semibold text-gray-700">{{ patient.owner_name }}</p>
+            <p class="text-gray-400 mt-0.5">{{ patient.owner_phone }}</p>
+        </div>
+    </td>
+    <td class="px-6 py-4 whitespace-nowrap text-right text-xs font-semibold space-x-3">
+        <a href="{% url 'patients:detail' patient.id %}" class="inline-flex items-center text-gray-500 hover:text-clinical-600 hover:underline">
+            <span>Ver Ficha</span>
+        </a>
+        <a href="{% url 'lab:order_create' %}?patient_id={{ patient.id }}" class="inline-flex items-center text-clinical-600 hover:text-clinical-700 hover:underline">
+            <span>Solicitar Examen</span>
+        </a>
+    </td>
+</tr>
+{% empty %}
+<tr>
+    <td colspan="5" class="px-6 py-12 text-center text-gray-400 text-xs font-semibold">
+        No se encontraron pacientes que coincidan con los criterios de búsqueda.
+    </td>
+</tr>
+{% endfor %}
